@@ -1,0 +1,112 @@
+// This is your Prisma schema file,
+// learn more about it in the docs: https://pris.ly/d/prisma-schema
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "sqlite"
+  url      = env("DATABASE_URL")
+}
+
+model User {
+  id                    String    @id @default(cuid())
+  email                 String    @unique
+  password              String?
+  name                  String?
+  emailVerified         DateTime?
+  image                 String?   // For Google OAuth
+  googleId              String?   @unique
+  phone                 String?   // For WhatsApp notifications
+  whatsappEnabled       Boolean   @default(false)
+  emailEnabled          Boolean   @default(true)
+  monthlySummaryEnabled Boolean   @default(true)
+  theme                 String    @default("light") // "light" or "dark"
+  createdAt             DateTime  @default(now())
+  updatedAt             DateTime  @updatedAt
+  products              Product[]
+  alerts                Alert[]
+  coupons               Coupon[]
+  notificationPrefs     String?   // JSON string for preferences
+}
+
+model Product {
+  id                    String       @id @default(cuid())
+  userId                String
+  user                  User         @relation(fields: [userId], references: [id], onDelete: Cascade)
+  name                  String
+  url                   String
+  retailer              String
+  imageUrl              String?
+  currentPrice          Float
+  originalPrice         Float        // Price when first tracked
+  targetPrice           Float?
+  category              String?
+  notes                 String?
+  predictedPrice        Float?       // AI predicted price
+  predictedPriceDate    DateTime?    // Date for prediction
+  discountPercentage    Float?       // Current discount %
+  isOnSale              Boolean      @default(false)
+  lastChecked           DateTime     @default(now())
+  createdAt             DateTime     @default(now())
+  updatedAt             DateTime     @updatedAt
+  priceHistory          PriceHistory[]
+  alerts                Alert[]
+  coupons               Coupon[]
+  
+  @@index([userId])
+  @@index([retailer])
+  @@index([category])
+}
+
+model PriceHistory {
+  id                    String       @id @default(cuid())
+  productId             String
+  product               Product      @relation(fields: [productId], references: [id], onDelete: Cascade)
+  price                 Float
+  availability          Boolean      @default(true)
+  checkedAt             DateTime     @default(now())
+  
+  @@index([productId])
+  @@index([checkedAt])
+}
+
+model Alert {
+  id                    String       @id @default(cuid())
+  userId                String
+  productId             String
+  user                  User         @relation(fields: [userId], references: [id], onDelete: Cascade)
+  product               Product      @relation(fields: [productId], references: [id], onDelete: Cascade)
+  alertType             String       // "drop", "threshold", "any_change", "sale", "discount"
+  thresholdPrice        Float?
+  isActive              Boolean      @default(true)
+  notifyEmail           Boolean      @default(true)
+  notifyWhatsApp        Boolean      @default(false)
+  notifiedAt            DateTime?
+  createdAt             DateTime     @default(now())
+  
+  @@index([userId])
+  @@index([productId])
+}
+
+model Coupon {
+  id                    String       @id @default(cuid())
+  productId             String?
+  userId                String?
+  user                  User?        @relation(fields: [userId], references: [id], onDelete: Cascade)
+  product               Product?     @relation(fields: [productId], references: [id], onDelete: Cascade)
+  code                  String
+  description           String?
+  discount              Float?       // Discount percentage or amount
+  retailer              String
+  expiryDate            DateTime?
+  isActive              Boolean      @default(true)
+  createdAt             DateTime     @default(now())
+  
+  @@index([productId])
+  @@index([userId])
+  @@index([retailer])
+}
+
+
